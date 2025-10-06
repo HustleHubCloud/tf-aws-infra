@@ -1,6 +1,6 @@
 This repository contains Terraform configuration files for setting up AWS networking infrastructure.
 
-Resources Created:
+Resources Created
 - VPC
 - 3 Public Subnets
 - 3 Private Subnets  
@@ -9,7 +9,7 @@ Resources Created:
 - Private Route Table
 - Routes
 
-Prerequisites:
+Prerequisites
 - Terraform installed
 - AWS CLI configured with appropriate credentials
 - AWS account with necessary permissions
