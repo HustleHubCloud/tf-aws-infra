@@ -54,20 +54,19 @@ data "aws_ami" "webapp" {
   }
 }
 
-# EC2 Instance
 resource "aws_instance" "webapp" {
   ami           = ami-0d91b39b128f353e3
   instance_type = "t2.micro"
   subnet_id     = aws_subnet.public[0].id
-  
+
   vpc_security_group_ids = [aws_security_group.application.id]
-  
+
   root_block_device {
     volume_size           = 25
     volume_type           = "gp2"
     delete_on_termination = true
   }
-  
+
   tags = {
     Name = "csye6225-webapp"
   }
