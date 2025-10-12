@@ -55,7 +55,7 @@ data "aws_ami" "webapp" {
 }
 
 resource "aws_instance" "webapp" {
-  ami           = ami-0d91b39b128f353e3
+  ami           = "ami-0d91b39b128f353e3"
   instance_type = "t2.micro"
   subnet_id     = aws_subnet.public[0].id
 
