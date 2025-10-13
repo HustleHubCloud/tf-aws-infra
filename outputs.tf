@@ -27,3 +27,8 @@ output "private_route_table_id" {
   description = "ID of private route table"
   value       = aws_route_table.private.id
 }
+
+output "instance_public_ip" {
+  value       = aws_instance.webapp.public_ip
+  description = "Public IP of the EC2 instance"
+}
