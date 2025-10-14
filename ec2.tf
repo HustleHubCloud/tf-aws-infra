@@ -2,7 +2,7 @@
 # Using executable-users to find AMIs shared with this account
 data "aws_ami" "webapp" {
   most_recent = true
-  
+
   # Find AMIs that this account has permission to execute
   # This includes AMIs shared from other accounts
   executable_users = ["self"]
@@ -73,11 +73,11 @@ resource "aws_security_group" "application" {
 # EC2 Instance
 resource "aws_instance" "webapp" {
   ami                         = data.aws_ami.webapp.id
-  instance_type              = var.instance_type
-  subnet_id                  = aws_subnet.public[0].id
-  vpc_security_group_ids     = [aws_security_group.application.id]
+  instance_type               = var.instance_type
+  subnet_id                   = aws_subnet.public[0].id
+  vpc_security_group_ids      = [aws_security_group.application.id]
   associate_public_ip_address = true
-  disable_api_termination    = false
+  disable_api_termination     = false
 
   root_block_device {
     volume_size           = 25
