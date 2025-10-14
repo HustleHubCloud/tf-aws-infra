@@ -10,5 +10,13 @@ terraform {
 }
 
 provider "aws" {
-  region = var.region
+  region = var.aws_region
+
+  default_tags {
+    tags = {
+      Environment = var.environment
+      Course      = "CSYE6225"
+      ManagedBy   = "Terraform"
+    }
+  }
 }
