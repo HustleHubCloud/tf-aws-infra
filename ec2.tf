@@ -1,24 +1,17 @@
-# Data source to get the latest custom AMI
-# Using executable-users to find AMIs shared with this account
 data "aws_ami" "webapp" {
   most_recent = true
-
-  # Find AMIs that this account has permission to execute
-  # This includes AMIs shared from other accounts
-  executable_users = ["self"]
+  owners      = ["self"]
 
   filter {
     name   = "name"
     values = ["csye6225-webapp-*"]
   }
-
   filter {
     name   = "state"
     values = ["available"]
   }
 }
 
-# Application Security Group
 resource "aws_security_group" "application" {
   name        = "${local.resource_prefix}-application-sg"
   description = "Security group for web application instances"
@@ -70,7 +63,6 @@ resource "aws_security_group" "application" {
   }
 }
 
-# EC2 Instance
 resource "aws_instance" "webapp" {
   ami                         = data.aws_ami.webapp.id
   instance_type               = var.instance_type

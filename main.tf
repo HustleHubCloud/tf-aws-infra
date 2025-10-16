@@ -1,4 +1,3 @@
-# Data source for availability zones
 data "aws_availability_zones" "available" {
   state = "available"
   filter {
@@ -6,14 +5,11 @@ data "aws_availability_zones" "available" {
     values = [var.aws_region]
   }
 }
-
-# Local values for resource naming
 locals {
   azs             = length(var.availability_zones) > 0 ? var.availability_zones : slice(data.aws_availability_zones.available.names, 0, 3)
   resource_prefix = "${var.vpc_name}-${var.environment}"
 }
 
-# Create VPC
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
@@ -26,7 +22,6 @@ resource "aws_vpc" "main" {
   }
 }
 
-# Create Internet Gateway
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
@@ -36,7 +31,6 @@ resource "aws_internet_gateway" "main" {
   }
 }
 
-# Create Public Subnets
 resource "aws_subnet" "public" {
   count                   = 3
   vpc_id                  = aws_vpc.main.id
@@ -51,7 +45,6 @@ resource "aws_subnet" "public" {
   }
 }
 
-# Create Private Subnets
 resource "aws_subnet" "private" {
   count                   = 3
   vpc_id                  = aws_vpc.main.id
@@ -66,7 +59,6 @@ resource "aws_subnet" "private" {
   }
 }
 
-# Create Public Route Table
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
@@ -76,7 +68,6 @@ resource "aws_route_table" "public" {
   }
 }
 
-# Create Private Route Table
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.main.id
 
@@ -86,21 +77,20 @@ resource "aws_route_table" "private" {
   }
 }
 
-# Create route to Internet Gateway
+
 resource "aws_route" "public_internet" {
   route_table_id         = aws_route_table.public.id
   destination_cidr_block = "0.0.0.0/0"
   gateway_id             = aws_internet_gateway.main.id
 }
 
-# Associate public subnets with public route table
+
 resource "aws_route_table_association" "public" {
   count          = length(aws_subnet.public)
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
 }
 
-# Associate private subnets with private route table
 resource "aws_route_table_association" "private" {
   count          = length(aws_subnet.private)
   subnet_id      = aws_subnet.private[count.index].id
