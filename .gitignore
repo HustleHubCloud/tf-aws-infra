@@ -52,3 +52,7 @@ local-scripts/
 # Ignore any backup files
 *.backup
 *.bak
+
+
+terraform.tfstate*
+.terraform/
