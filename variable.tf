@@ -107,9 +107,3 @@ variable "db_name" {
   type        = string
   default     = "csye6225"
 }
-
-variable "app_port" {
-  description = "Port where the app listens"
-  type        = number
-  default     = 8080
-}
