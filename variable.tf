@@ -107,3 +107,9 @@ variable "db_name" {
   type        = string
   default     = "csye6225"
 }
+
+variable "key_pair_name" {
+  description = "Key pair name to access EC2"
+  type        = string
+  default     = "csye6225-key" 
+}
