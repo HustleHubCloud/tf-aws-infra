@@ -66,6 +66,8 @@ resource "aws_security_group" "application" {
 resource "aws_instance" "webapp" {
   ami                         = data.aws_ami.webapp.id
   instance_type               = var.instance_type
+  key_name                    = var.key_pair_name
+  iam_instance_profile        = aws_iam_instance_profile.webapp_profile.name
   subnet_id                   = aws_subnet.public[0].id
   vpc_security_group_ids      = [aws_security_group.application.id]
   associate_public_ip_address = true
@@ -80,9 +82,30 @@ resource "aws_instance" "webapp" {
 
   user_data = <<-EOF
     #!/bin/bash
+    set -euo pipefail
+
+    # Write environment variables to /etc/webapp.env
+    cat >/etc/webapp.env <<ENVVARS
+DB_HOST=${aws_db_instance.csye6225.address}
+DB_PORT=3306
+DB_NAME=${var.db_name}
+DB_USER=${var.db_master_username}
+DB_PASSWORD=${var.db_master_password}
+S3_BUCKET=${aws_s3_bucket.images.bucket}
+NODE_ENV=production
+PORT=${var.app_port}
+ENVVARS
+
+    # Secure environment file
+    chown root:root /etc/webapp.env
+    chmod 600 /etc/webapp.env
+
+    # Reload and enable the service
+    systemctl daemon-reload
+    systemctl enable webapp
     systemctl start webapp
-    systemctl status webapp
-    echo "Application started at $(date)" >> /var/log/webapp/startup.log
+
+    echo "Webapp started successfully on $(date)" >> /var/log/webapp/startup.log
   EOF
 
   tags = {
@@ -94,3 +117,4 @@ resource "aws_instance" "webapp" {
     create_before_destroy = true
   }
 }
+

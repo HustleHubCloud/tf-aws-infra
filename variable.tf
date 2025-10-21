@@ -19,7 +19,7 @@ variable "vpc_cidr" {
 variable "environment" {
   description = "Environment name (dev or demo)"
   type        = string
-  default     = "demo"
+  default     = "dev"
   validation {
     condition     = contains(["dev", "demo"], var.environment)
     error_message = "Environment must be either dev or demo."
@@ -70,4 +70,46 @@ variable "instance_type" {
   description = "EC2 instance type"
   type        = string
   default     = "t2.micro"
+}
+
+variable "db_engine" {
+  description = "Database engine (mysql|postgres|mariadb)"
+  type        = string
+  default     = "mysql"
+}
+
+variable "db_engine_version" {
+  description = "RDS engine version"
+  type        = string
+  default     = "8.0"
+}
+
+variable "db_instance_class" {
+  description = "Cheapest allowed instance class"
+  type        = string
+  default     = "db.t3.micro"
+}
+
+variable "db_master_username" {
+  description = "Master username for RDS"
+  type        = string
+  default     = "csye6225"
+}
+
+variable "db_master_password" {
+  description = "Master password for RDS"
+  type        = string
+  sensitive   = true
+}
+
+variable "db_name" {
+  description = "Database name"
+  type        = string
+  default     = "csye6225"
+}
+
+variable "key_pair_name" {
+  description = "Key pair name to access EC2"
+  type        = string
+  default     = "csye6225-key"
 }
