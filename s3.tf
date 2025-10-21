@@ -28,6 +28,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "images" {
     id     = "transition-to-ia-30d"
     status = "Enabled"
 
+    filter {
+      prefix = ""
+    }
+
     transition {
       days          = 30
       storage_class = "STANDARD_IA"
