@@ -58,10 +58,6 @@ variable "private_subnet_cidrs" {
     condition     = length(var.private_subnet_cidrs) >= 3
     error_message = "At least 3 private subnet CIDR blocks are required."
   }
-  validation {
-    condition     = length(var.public_subnet_cidrs) == length(var.private_subnet_cidrs)
-    error_message = "Number of public and private subnets must match."
-  }
 }
 
 variable "app_port" {
