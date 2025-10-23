@@ -1,55 +1,83 @@
-data "aws_iam_policy_document" "ec2_assume_role" {
-  statement {
-    effect = "Allow"
-    principals {
-      type        = "Service"
-      identifiers = ["ec2.amazonaws.com"]
-    }
-    actions = ["sts:AssumeRole"]
-  }
-}
-
+# IAM Role for EC2 instance
 resource "aws_iam_role" "webapp_role" {
-  name               = "${var.vpc_name}-${var.environment}-webapp-role"
-  assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
-}
+  name = "${local.resource_prefix}-webapp-role"
 
-data "aws_iam_policy_document" "s3_images_access" {
-  statement {
-    effect = "Allow"
-    actions = [
-      "s3:ListBucket"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "ec2.amazonaws.com"
+        }
+      }
     ]
-    resources = [
-      aws_s3_bucket.images.arn
-    ]
-  }
+  })
 
-  statement {
-    effect = "Allow"
-    actions = [
-      "s3:PutObject",
-      "s3:GetObject",
-      "s3:DeleteObject"
-    ]
-    resources = [
-      "${aws_s3_bucket.images.arn}/*"
-    ]
+  tags = {
+    Name        = "${local.resource_prefix}-webapp-role"
+    Environment = var.environment
   }
 }
 
-resource "aws_iam_policy" "s3_images_policy" {
-  name        = "${var.vpc_name}-${var.environment}-s3-images-policy"
-  description = "EC2 can list bucket and put/get/delete objects only in images bucket"
-  policy      = data.aws_iam_policy_document.s3_images_access.json
+# IAM Policy for S3 bucket access
+resource "aws_iam_policy" "s3_access_policy" {
+  name        = "${local.resource_prefix}-s3-access-policy"
+  description = "Policy for EC2 to access S3 bucket for image storage"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject"
+        ]
+        Resource = "${aws_s3_bucket.images.arn}/*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket"
+        ]
+        Resource = aws_s3_bucket.images.arn
+      }
+    ]
+  })
+
+  tags = {
+    Name        = "${local.resource_prefix}-s3-access-policy"
+    Environment = var.environment
+  }
 }
 
-resource "aws_iam_role_policy_attachment" "attach_s3_images" {
+# Attach S3 policy to IAM role
+resource "aws_iam_role_policy_attachment" "webapp_s3_access" {
   role       = aws_iam_role.webapp_role.name
-  policy_arn = aws_iam_policy.s3_images_policy.arn
+  policy_arn = aws_iam_policy.s3_access_policy.arn
 }
 
+# IAM Instance Profile for EC2
 resource "aws_iam_instance_profile" "webapp_profile" {
-  name = "${var.vpc_name}-${var.environment}-webapp-profile"
+  name = "${local.resource_prefix}-webapp-profile"
   role = aws_iam_role.webapp_role.name
+
+  tags = {
+    Name        = "${local.resource_prefix}-webapp-profile"
+    Environment = var.environment
+  }
+}
+
+# Outputs
+output "iam_role_arn" {
+  value       = aws_iam_role.webapp_role.arn
+  description = "ARN of the IAM role"
+}
+
+output "iam_instance_profile_name" {
+  value       = aws_iam_instance_profile.webapp_profile.name
+  description = "Name of the IAM instance profile"
 }
