@@ -33,7 +33,7 @@ variable "availability_zones" {
 }
 
 variable "public_subnet_cidrs" {
-  description = "CIDR blocks for public subnets (must be 3)"
+  description = "CIDR blocks for public subnets"
   type        = list(string)
   default = [
     "10.0.1.0/24",
@@ -41,13 +41,13 @@ variable "public_subnet_cidrs" {
     "10.0.3.0/24"
   ]
   validation {
-    condition     = length(var.public_subnet_cidrs) == 3
-    error_message = "Exactly 3 public subnet CIDR blocks are required."
+    condition     = length(var.public_subnet_cidrs) >= 3
+    error_message = "At least 3 public subnet CIDR blocks are required."
   }
 }
 
 variable "private_subnet_cidrs" {
-  description = "CIDR blocks for private subnets (must be 3)"
+  description = "CIDR blocks for private subnets"
   type        = list(string)
   default = [
     "10.0.101.0/24",
@@ -55,8 +55,8 @@ variable "private_subnet_cidrs" {
     "10.0.103.0/24"
   ]
   validation {
-    condition     = length(var.private_subnet_cidrs) == 3
-    error_message = "Exactly 3 private subnet CIDR blocks are required."
+    condition     = length(var.private_subnet_cidrs) >= 3
+    error_message = "At least 3 private subnet CIDR blocks are required."
   }
 }
 
@@ -72,10 +72,26 @@ variable "instance_type" {
   default     = "t2.micro"
 }
 
+variable "key_pair_name" {
+  description = "Key pair name to access EC2"
+  type        = string
+  default     = "csye6225-key"
+}
+
+variable "ami_id" {
+  description = "AMI ID for the webapp EC2"
+  type        = string
+}
+
+# Database Variables
 variable "db_engine" {
   description = "Database engine (mysql|postgres|mariadb)"
   type        = string
   default     = "mysql"
+  validation {
+    condition     = contains(["mysql", "postgres", "mariadb"], var.db_engine)
+    error_message = "Database engine must be mysql, postgres, or mariadb."
+  }
 }
 
 variable "db_engine_version" {
@@ -85,7 +101,7 @@ variable "db_engine_version" {
 }
 
 variable "db_instance_class" {
-  description = "Cheapest allowed instance class"
+  description = "RDS instance class"
   type        = string
   default     = "db.t3.micro"
 }
@@ -96,20 +112,41 @@ variable "db_master_username" {
   default     = "csye6225"
 }
 
-variable "db_master_password" {
-  description = "Master password for RDS"
-  type        = string
-  sensitive   = true
-}
-
 variable "db_name" {
   description = "Database name"
   type        = string
   default     = "csye6225"
 }
 
-variable "key_pair_name" {
-  description = "Key pair name to access EC2"
-  type        = string
-  default     = "csye6225-key"
+variable "db_port" {
+  description = "Database port number"
+  type        = number
+  default     = 3306
 }
+
+variable "db_parameter_group_family" {
+  description = "DB parameter group family (e.g., mysql8.0, postgres17, mariadb10.6)"
+  type        = string
+  default     = "mysql8.0"
+}
+
+# Application User Variables
+variable "app_user" {
+  description = "Non-privileged user for running the application"
+  type        = string
+  default     = "webapp"
+}
+
+variable "app_group" {
+  description = "Group for the application user"
+  type        = string
+  default     = "webapp"
+}
+
+variable "app_directory" {
+  description = "Directory where the application is installed"
+  type        = string
+  default     = "/opt/webapp"
+}
+
+//

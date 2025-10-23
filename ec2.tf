@@ -1,3 +1,4 @@
+# Data source to fetch the latest webapp AMI
 data "aws_ami" "webapp" {
   most_recent = true
   owners      = ["self"]
@@ -6,12 +7,14 @@ data "aws_ami" "webapp" {
     name   = "name"
     values = ["csye6225-webapp-*"]
   }
+
   filter {
     name   = "state"
     values = ["available"]
   }
 }
 
+# Application Security Group
 resource "aws_security_group" "application" {
   name        = "${local.resource_prefix}-application-sg"
   description = "Security group for web application instances"
@@ -63,6 +66,7 @@ resource "aws_security_group" "application" {
   }
 }
 
+# EC2 Instance for Web Application
 resource "aws_instance" "webapp" {
   ami                         = data.aws_ami.webapp.id
   instance_type               = var.instance_type
@@ -75,46 +79,47 @@ resource "aws_instance" "webapp" {
 
   root_block_device {
     volume_size           = 25
-    volume_type           = "gp2"
+    volume_type           = "gp3"
     delete_on_termination = true
     encrypted             = true
   }
 
-  user_data = <<-EOF
-    #!/bin/bash
-    set -euo pipefail
-
-    # Write environment variables to /etc/webapp.env
-    cat >/etc/webapp.env <<ENVVARS
-DB_HOST=${aws_db_instance.csye6225.address}
-DB_PORT=3306
-DB_NAME=${var.db_name}
-DB_USER=${var.db_master_username}
-DB_PASSWORD=${var.db_master_password}
-S3_BUCKET=${aws_s3_bucket.images.bucket}
-NODE_ENV=production
-PORT=${var.app_port}
-ENVVARS
-
-    # Secure environment file
-    chown root:root /etc/webapp.env
-    chmod 600 /etc/webapp.env
-
-    # Reload and enable the service
-    systemctl daemon-reload
-    systemctl enable webapp
-    systemctl start webapp
-
-    echo "Webapp started successfully on $(date)" >> /var/log/webapp/startup.log
-  EOF
+  user_data = base64encode(templatefile("${path.module}/user_data.sh", {
+    db_host     = aws_db_instance.csye6225.address
+    db_port     = aws_db_instance.csye6225.port
+    db_name     = aws_db_instance.csye6225.db_name
+    db_user     = aws_db_instance.csye6225.username
+    db_password = random_password.db_password.result
+    s3_bucket   = aws_s3_bucket.images.bucket
+    aws_region  = var.aws_region
+    app_port    = var.app_port
+    app_user    = var.app_user
+    app_group   = var.app_group
+  }))
 
   tags = {
     Name        = "${local.resource_prefix}-webapp-instance"
     Environment = var.environment
   }
 
+  depends_on = [
+    aws_db_instance.csye6225,
+    aws_s3_bucket.images,
+    aws_iam_instance_profile.webapp_profile
+  ]
+
   lifecycle {
     create_before_destroy = true
   }
 }
 
+# Outputs
+output "ec2_public_ip" {
+  value       = aws_instance.webapp.public_ip
+  description = "Public IP of the EC2 instance"
+}
+
+output "ec2_instance_id" {
+  value       = aws_instance.webapp.id
+  description = "EC2 instance ID"
+}
