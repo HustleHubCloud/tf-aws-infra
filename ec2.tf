@@ -85,16 +85,16 @@ resource "aws_instance" "webapp" {
   }
 
   user_data = base64encode(templatefile("${path.module}/user_data.sh", {
-    db_host        = aws_db_instance.csye6225.address
-    db_port        = aws_db_instance.csye6225.port
-    db_name        = aws_db_instance.csye6225.db_name
-    db_user        = aws_db_instance.csye6225.username
-    db_password    = random_password.db_password.result
-    s3_bucket      = aws_s3_bucket.images.bucket
-    aws_region     = var.aws_region
-    app_port       = var.app_port
-    app_user       = var.app_user
-    app_group      = var.app_group
+    db_host     = aws_db_instance.csye6225.address
+    db_port     = aws_db_instance.csye6225.port
+    db_name     = aws_db_instance.csye6225.db_name
+    db_user     = aws_db_instance.csye6225.username
+    db_password = random_password.db_password.result
+    s3_bucket   = aws_s3_bucket.images.bucket
+    aws_region  = var.aws_region
+    app_port    = var.app_port
+    app_user    = var.app_user
+    app_group   = var.app_group
   }))
 
   tags = {
