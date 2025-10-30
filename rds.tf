@@ -1,4 +1,4 @@
-# Database Security Group
+
 resource "aws_security_group" "database" {
   name        = "${var.vpc_name}-${var.environment}-database-sg"
   description = "Allow MySQL access from application SG only"
@@ -26,7 +26,6 @@ resource "aws_security_group" "database" {
   }
 }
 
-# DB Subnet group using private subnets
 resource "aws_db_subnet_group" "main" {
   name       = "${var.vpc_name}-${var.environment}-db-subnet"
   subnet_ids = aws_subnet.private[*].id
@@ -37,7 +36,6 @@ resource "aws_db_subnet_group" "main" {
   }
 }
 
-# Custom DB Parameter group
 resource "aws_db_parameter_group" "main" {
   name        = "${var.vpc_name}-${var.environment}-db-params"
   family      = var.db_parameter_group_family
@@ -53,7 +51,6 @@ resource "aws_db_parameter_group" "main" {
   }
 }
 
-# Generate random password for RDS (alphanumeric only to avoid shell escaping issues)
 resource "random_password" "db_password" {
   length  = 16
   special = false
@@ -62,7 +59,6 @@ resource "random_password" "db_password" {
   numeric = true
 }
 
-# RDS MySQL Instance
 resource "aws_db_instance" "csye6225" {
   identifier        = "csye6225"
   engine            = var.db_engine
@@ -97,7 +93,6 @@ resource "aws_db_instance" "csye6225" {
   }
 }
 
-# Outputs
 output "rds_endpoint" {
   value       = aws_db_instance.csye6225.endpoint
   description = "RDS endpoint with port"

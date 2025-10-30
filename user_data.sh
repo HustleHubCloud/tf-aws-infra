@@ -1,13 +1,21 @@
 #!/bin/bash
 set -euo pipefail
 
-# Log file for debugging
 LOGFILE="/var/log/user-data.log"
 exec > >(tee -a $LOGFILE) 2>&1
 
+echo "========================================"
 echo "Starting user data script at $(date)"
+echo "========================================"
 
-# Create application environment file
+TOKEN=$(curl -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600" 2>/dev/null)
+INSTANCE_ID=$(curl -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id 2>/dev/null)
+AWS_REGION=$(curl -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/region 2>/dev/null)
+
+echo "Instance ID: $INSTANCE_ID"
+echo "AWS Region: $AWS_REGION"
+
+echo "[1/3] Creating application environment configuration..."
 ENV_FILE="/opt/webapp.env"
 
 cat > $ENV_FILE <<ENVVARS
@@ -20,17 +28,44 @@ S3_BUCKET_NAME=${s3_bucket}
 AWS_REGION=${aws_region}
 NODE_ENV=production
 PORT=${app_port}
+LOG_FILE=/var/log/webapp/app.log
+STATSD_HOST=localhost
+STATSD_PORT=8125
 ENVVARS
 
 echo "Environment file created at $ENV_FILE"
 
-# Set proper ownership and permissions
 chown ${app_user}:${app_group} $ENV_FILE
 chmod 640 $ENV_FILE
 
-echo "Permissions set for environment file"
+echo "✓ Application environment configured"
 
-# Reload systemd and enable the webapp service
+echo "[2/3] Configuring CloudWatch Agent..."
+
+sed -i "s/{instance_id}/$INSTANCE_ID/g" /opt/aws/amazon-cloudwatch-agent/etc/cloudwatch-config.json
+
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+    -a fetch-config \
+    -m ec2 \
+    -s \
+    -c file:/opt/aws/amazon-cloudwatch-agent/etc/cloudwatch-config.json
+
+echo "CloudWatch Agent configuration applied"
+
+sleep 3
+
+if /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+    -a status \
+    -m ec2 \
+    -c default \
+    | grep -q "running"; then
+    echo "✓ CloudWatch Agent started successfully"
+else
+    echo "WARNING: CloudWatch Agent may not be running correctly"
+    /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a status -m ec2 -c default
+fi
+
+echo "[3/3] Starting web application..."
 systemctl daemon-reload
 echo "systemd daemon reloaded"
 
@@ -40,14 +75,38 @@ echo "webapp service enabled"
 systemctl restart webapp.service
 echo "webapp service restarted"
 
-# Check service status
 sleep 5
+
 if systemctl is-active --quiet webapp.service; then
-    echo "Webapp service is running successfully"
+    echo "✓ Webapp service is running successfully"
+    
+    systemctl status webapp.service --no-pager
 else
     echo "ERROR: Webapp service failed to start"
-    systemctl status webapp.service
-    journalctl -u webapp.service -n 50
+    echo "Service status:"
+    systemctl status webapp.service --no-pager
+    echo ""
+    echo "Recent logs:"
+    journalctl -u webapp.service -n 50 --no-pager
+    exit 1
 fi
 
+echo "========================================"
 echo "User data script completed at $(date)"
+echo "========================================"
+echo ""
+echo "Configuration Summary:"
+echo "  - Instance ID: $INSTANCE_ID"
+echo "  - AWS Region: $AWS_REGION"
+echo "  - Database: ${db_host}"
+echo "  - S3 Bucket: ${s3_bucket}"
+echo "  - CloudWatch Log Group: csye6225-webapp"
+echo "  - CloudWatch Log Stream: $INSTANCE_ID/application"
+echo "  - CloudWatch Metrics Namespace: CSYE6225"
+echo "  - Application Port: ${app_port}"
+echo "  - Application Status: Running"
+echo ""
+echo "Logs available at:"
+echo "  - Local: /var/log/webapp/app.log"
+echo "  - CloudWatch: csye6225-webapp/$INSTANCE_ID/application"
+echo "  - System: journalctl -u webapp -f"
