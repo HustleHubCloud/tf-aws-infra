@@ -75,15 +75,14 @@ variable "instance_type" {
 variable "key_pair_name" {
   description = "Key pair name to access EC2"
   type        = string
-  default     = "csye6225-key"
+  default     = "csye6225-dev-key"
 }
 
 variable "ami_id" {
-  description = "AMI ID for the webapp EC2"
   type        = string
+  description = "AMI ID for the webapp EC2 instance"
 }
 
-# Database Variables
 variable "db_engine" {
   description = "Database engine (mysql|postgres|mariadb)"
   type        = string
@@ -130,7 +129,6 @@ variable "db_parameter_group_family" {
   default     = "mysql8.0"
 }
 
-# Application User Variables
 variable "app_user" {
   description = "Non-privileged user for running the application"
   type        = string
@@ -148,5 +146,3 @@ variable "app_directory" {
   type        = string
   default     = "/opt/webapp"
 }
-
-//

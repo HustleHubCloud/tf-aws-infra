@@ -1,4 +1,3 @@
-# Fetch available availability zones in the region
 data "aws_availability_zones" "available" {
   state = "available"
   filter {
@@ -7,15 +6,12 @@ data "aws_availability_zones" "available" {
   }
 }
 
-# Local variables for dynamic configuration
 locals {
-  # Use provided AZs or dynamically fetch based on subnet count
   subnet_count    = length(var.public_subnet_cidrs)
   azs             = length(var.availability_zones) > 0 ? var.availability_zones : slice(data.aws_availability_zones.available.names, 0, local.subnet_count)
   resource_prefix = "${var.vpc_name}-${var.environment}"
 }
 
-# VPC
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
@@ -28,7 +24,6 @@ resource "aws_vpc" "main" {
   }
 }
 
-# Internet Gateway
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
@@ -38,7 +33,6 @@ resource "aws_internet_gateway" "main" {
   }
 }
 
-# Public Subnets (dynamic count based on CIDR list)
 resource "aws_subnet" "public" {
   count                   = local.subnet_count
   vpc_id                  = aws_vpc.main.id
@@ -54,7 +48,6 @@ resource "aws_subnet" "public" {
   }
 }
 
-# Private Subnets (dynamic count based on CIDR list)
 resource "aws_subnet" "private" {
   count                   = local.subnet_count
   vpc_id                  = aws_vpc.main.id
@@ -70,7 +63,6 @@ resource "aws_subnet" "private" {
   }
 }
 
-# Public Route Table
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
@@ -80,7 +72,6 @@ resource "aws_route_table" "public" {
   }
 }
 
-# Private Route Table
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.main.id
 
@@ -90,28 +81,24 @@ resource "aws_route_table" "private" {
   }
 }
 
-# Route to Internet Gateway for Public Route Table
 resource "aws_route" "public_internet" {
   route_table_id         = aws_route_table.public.id
   destination_cidr_block = "0.0.0.0/0"
   gateway_id             = aws_internet_gateway.main.id
 }
 
-# Associate Public Subnets with Public Route Table
 resource "aws_route_table_association" "public" {
   count          = local.subnet_count
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
 }
 
-# Associate Private Subnets with Private Route Table
 resource "aws_route_table_association" "private" {
   count          = local.subnet_count
   subnet_id      = aws_subnet.private[count.index].id
   route_table_id = aws_route_table.private.id
 }
 
-# Outputs
 output "vpc_id" {
   value       = aws_vpc.main.id
   description = "VPC ID"

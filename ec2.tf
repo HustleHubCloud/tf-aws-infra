@@ -1,20 +1,3 @@
-# Data source to fetch the latest webapp AMI
-data "aws_ami" "webapp" {
-  most_recent = true
-  owners      = ["self"]
-
-  filter {
-    name   = "name"
-    values = ["csye6225-webapp-*"]
-  }
-
-  filter {
-    name   = "state"
-    values = ["available"]
-  }
-}
-
-# Application Security Group
 resource "aws_security_group" "application" {
   name        = "${local.resource_prefix}-application-sg"
   description = "Security group for web application instances"
@@ -66,9 +49,8 @@ resource "aws_security_group" "application" {
   }
 }
 
-# EC2 Instance for Web Application
 resource "aws_instance" "webapp" {
-  ami                         = data.aws_ami.webapp.id
+  ami                         = var.ami_id
   instance_type               = var.instance_type
   key_name                    = var.key_pair_name
   iam_instance_profile        = aws_iam_instance_profile.webapp_profile.name
@@ -77,14 +59,7 @@ resource "aws_instance" "webapp" {
   associate_public_ip_address = true
   disable_api_termination     = false
 
-  root_block_device {
-    volume_size           = 25
-    volume_type           = "gp3"
-    delete_on_termination = true
-    encrypted             = true
-  }
-
-  user_data = base64encode(templatefile("${path.module}/user_data.sh", {
+  user_data = templatefile("${path.module}/user_data.sh", {
     db_host     = aws_db_instance.csye6225.address
     db_port     = aws_db_instance.csye6225.port
     db_name     = aws_db_instance.csye6225.db_name
@@ -95,7 +70,14 @@ resource "aws_instance" "webapp" {
     app_port    = var.app_port
     app_user    = var.app_user
     app_group   = var.app_group
-  }))
+  })
+
+  root_block_device {
+    volume_size           = 25
+    volume_type           = "gp3"
+    delete_on_termination = true
+    encrypted             = true
+  }
 
   tags = {
     Name        = "${local.resource_prefix}-webapp-instance"
@@ -113,7 +95,6 @@ resource "aws_instance" "webapp" {
   }
 }
 
-# Outputs
 output "ec2_public_ip" {
   value       = aws_instance.webapp.public_ip
   description = "Public IP of the EC2 instance"
