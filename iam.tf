@@ -88,6 +88,52 @@ resource "aws_iam_policy" "cloudwatch_policy" {
   }
 }
 
+resource "aws_iam_policy" "sns_publish_policy" {
+  name        = "${local.resource_prefix}-sns-publish-policy"
+  description = "Policy for EC2 to publish messages to SNS topic"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "sns:Publish"
+        ]
+        Resource = aws_sns_topic.user_verification.arn
+      }
+    ]
+  })
+
+  tags = {
+    Name        = "${local.resource_prefix}-sns-publish-policy"
+    Environment = var.environment
+  }
+}
+
+resource "aws_iam_policy" "secrets_access_policy" {
+  name        = "${local.resource_prefix}-secrets-access-policy"
+  description = "Policy for EC2 to read database password from Secrets Manager"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue"
+        ]
+        Resource = aws_secretsmanager_secret.db_password.arn
+      }
+    ]
+  })
+
+  tags = {
+    Name        = "${local.resource_prefix}-secrets-access-policy"
+    Environment = var.environment
+  }
+}
+
 resource "aws_iam_role_policy_attachment" "webapp_s3_access" {
   role       = aws_iam_role.webapp_role.name
   policy_arn = aws_iam_policy.s3_access_policy.arn
@@ -96,6 +142,16 @@ resource "aws_iam_role_policy_attachment" "webapp_s3_access" {
 resource "aws_iam_role_policy_attachment" "webapp_cloudwatch_access" {
   role       = aws_iam_role.webapp_role.name
   policy_arn = aws_iam_policy.cloudwatch_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "webapp_sns_publish" {
+  role       = aws_iam_role.webapp_role.name
+  policy_arn = aws_iam_policy.sns_publish_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "webapp_secrets_access" {
+  role       = aws_iam_role.webapp_role.name
+  policy_arn = aws_iam_policy.secrets_access_policy.arn
 }
 
 resource "aws_iam_instance_profile" "webapp_profile" {

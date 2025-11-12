@@ -1,4 +1,3 @@
-
 resource "aws_security_group" "database" {
   name        = "${var.vpc_name}-${var.environment}-database-sg"
   description = "Allow MySQL access from application SG only"
@@ -67,6 +66,7 @@ resource "aws_db_instance" "csye6225" {
   allocated_storage = 20
   storage_type      = "gp3"
   storage_encrypted = true
+  kms_key_id        = aws_kms_key.rds.arn
 
   db_name  = var.db_name
   username = var.db_master_username
