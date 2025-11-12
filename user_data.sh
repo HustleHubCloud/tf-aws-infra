@@ -15,6 +15,15 @@ AWS_REGION=$(curl -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/l
 echo "Instance ID: $INSTANCE_ID"
 echo "AWS Region: $AWS_REGION"
 
+echo "[1/3] Retrieving database password from Secrets Manager..."
+DB_PASSWORD=$(aws secretsmanager get-secret-value \
+    --secret-id ${secret_name} \
+    --region ${aws_region} \
+    --query SecretString \
+    --output text)
+
+echo "Database password retrieved successfully"
+
 echo "[1/3] Creating application environment configuration..."
 ENV_FILE="/opt/webapp.env"
 
@@ -23,7 +32,7 @@ DB_HOST=${db_host}
 DB_PORT=${db_port}
 DB_NAME=${db_name}
 DB_USER=${db_user}
-DB_PASSWORD=${db_password}
+DB_PASSWORD=$DB_PASSWORD
 S3_BUCKET_NAME=${s3_bucket}
 AWS_REGION=${aws_region}
 NODE_ENV=production
@@ -31,6 +40,8 @@ PORT=${app_port}
 LOG_FILE=/var/log/webapp/app.log
 STATSD_HOST=localhost
 STATSD_PORT=8125
+SNS_TOPIC_ARN=${sns_topic_arn}
+DOMAIN_NAME=${domain_name}
 ENVVARS
 
 echo "Environment file created at $ENV_FILE"
@@ -59,7 +70,7 @@ if /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
     -m ec2 \
     -c default \
     | grep -q "running"; then
-    echo "✓ CloudWatch Agent started successfully"
+    echo "CloudWatch Agent started successfully"
 else
     echo "WARNING: CloudWatch Agent may not be running correctly"
     /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a status -m ec2 -c default
