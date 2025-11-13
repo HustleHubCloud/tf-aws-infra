@@ -41,3 +41,6 @@ local-scripts/
 
 terraform.tfstate*
 .terraform/
+*.zip
+*.zip/
+.zip

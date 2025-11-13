@@ -15,16 +15,31 @@ AWS_REGION=$(curl -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/l
 echo "Instance ID: $INSTANCE_ID"
 echo "AWS Region: $AWS_REGION"
 
-echo "[1/3] Retrieving database password from Secrets Manager..."
-DB_PASSWORD=$(aws secretsmanager get-secret-value \
+echo "[1/4] Retrieving database password from Secrets Manager..."
+
+MAX_RETRIES=5
+RETRY_COUNT=0
+
+while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
+  DB_PASSWORD=$(aws secretsmanager get-secret-value \
     --secret-id ${secret_name} \
     --region ${aws_region} \
     --query SecretString \
-    --output text)
+    --output text 2>&1) && break
+  
+  echo "Failed to retrieve password (attempt $((RETRY_COUNT + 1))/$MAX_RETRIES)"
+  sleep 5
+  RETRY_COUNT=$((RETRY_COUNT + 1))
+done
 
-echo "Database password retrieved successfully"
+if [ $RETRY_COUNT -eq $MAX_RETRIES ]; then
+  echo "ERROR: Failed to retrieve database password from Secrets Manager"
+  exit 1
+fi
 
-echo "[1/3] Creating application environment configuration..."
+echo "✓ Database password retrieved successfully"
+
+echo "[2/4] Creating application environment configuration..."
 ENV_FILE="/opt/webapp.env"
 
 cat > $ENV_FILE <<ENVVARS
@@ -51,7 +66,7 @@ chmod 640 $ENV_FILE
 
 echo "✓ Application environment configured"
 
-echo "[2/3] Configuring CloudWatch Agent..."
+echo "[3/4] Configuring CloudWatch Agent..."
 
 sed -i "s/{instance_id}/$INSTANCE_ID/g" /opt/aws/amazon-cloudwatch-agent/etc/cloudwatch-config.json
 
@@ -70,13 +85,13 @@ if /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
     -m ec2 \
     -c default \
     | grep -q "running"; then
-    echo "CloudWatch Agent started successfully"
+    echo "✓ CloudWatch Agent started successfully"
 else
     echo "WARNING: CloudWatch Agent may not be running correctly"
     /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a status -m ec2 -c default
 fi
 
-echo "[3/3] Starting web application..."
+echo "[4/4] Starting web application..."
 systemctl daemon-reload
 echo "systemd daemon reloaded"
 
@@ -111,6 +126,9 @@ echo "  - Instance ID: $INSTANCE_ID"
 echo "  - AWS Region: $AWS_REGION"
 echo "  - Database: ${db_host}"
 echo "  - S3 Bucket: ${s3_bucket}"
+echo "  - Secret Name: ${secret_name}"
+echo "  - SNS Topic: ${sns_topic_arn}"
+echo "  - Domain: ${domain_name}"
 echo "  - CloudWatch Log Group: csye6225-webapp"
 echo "  - CloudWatch Log Stream: $INSTANCE_ID/application"
 echo "  - CloudWatch Metrics Namespace: CSYE6225"

@@ -151,3 +151,19 @@ variable "domain_name" {
   description = "Domain name for the application"
   type        = string
 }
+
+variable "ssl_certificate_arn" {
+  description = "ARN of the SSL certificate in AWS Certificate Manager"
+  type        = string
+}
+
+variable "sendgrid_api_key" {
+  description = "SendGrid API key for email service"
+  type        = string
+  sensitive   = true
+}
+
+variable "sendgrid_from_email" {
+  description = "Verified sender email address for SendGrid"
+  type        = string
+}
